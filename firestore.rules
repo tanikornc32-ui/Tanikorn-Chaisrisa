@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: courses
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required)
+    //   - category: string (required, enum)
+    //   - month: number (required, 1-12)
+    //   - description: string
+    //   - costPerPerson: number
+    //   - otherCosts: number
+    //   - status: string (required, enum)
+    //   - criteria: string
+    //   - completionDate: string (ISO date)
+    //   - createdBy: string (required, matches auth.uid)
+    //
+    // Collection: employees
+    // Document ID: employeeId
+    // Fields:
+    //   - employeeId: string (required)
+    //   - firstName: string (required)
+    //   - lastName: string (required)
+    //   - branch: string (required)
+    //   - position: string (required)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "Tanikorn.C32@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidCourse(data) {
+      return data.keys().hasAll(['name', 'category', 'month', 'status', 'createdBy']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.category in ['เทคนิค', 'บริการ', 'บริหาร', 'ความปลอดภัย'] &&
+             data.month is number && data.month >= 1 && data.month <= 12 &&
+             data.status in ['วางแผน', 'อนุมัติแล้ว', 'เสร็จสิ้น', 'ยื่นกรมแล้ว'] &&
+             data.createdBy == request.auth.uid;
+    }
+
+    function isValidEmployee(data) {
+      return data.keys().hasAll(['employeeId', 'firstName', 'lastName', 'branch', 'position']) &&
+             data.employeeId is string && data.firstName is string && data.lastName is string;
+    }
+
+    // Rules
+    match /courses/{courseId} {
+      allow read: if isAuthenticated() && (resource.data.createdBy == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidCourse(request.resource.data);
+      allow update: if isAuthenticated() && (resource.data.createdBy == request.auth.uid || isAdmin()) && isValidCourse(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /employees/{employeeId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId) || isAdmin();
+    }
+
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

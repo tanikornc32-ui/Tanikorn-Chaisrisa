@@ -1,0 +1,45 @@
+{
+  "entities": {
+    "Course": {
+      "title": "Course",
+      "description": "A training course planned or completed by Autobacs.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Course name" },
+        "category": { "type": "string", "enum": ["เทคนิค", "บริการ", "บริหาร", "ความปลอดภัย"], "description": "Course category" },
+        "month": { "type": "integer", "description": "Month of training (1-12)" },
+        "description": { "type": "string", "description": "Course details" },
+        "costPerPerson": { "type": "number", "description": "Cost per trainee" },
+        "otherCosts": { "type": "number", "description": "Miscellaneous costs" },
+        "status": { "type": "string", "enum": ["วางแผน", "อนุมัติแล้ว", "เสร็จสิ้น", "ยื่นกรมแล้ว"], "description": "Current status" },
+        "criteria": { "type": "string", "description": "Selection criteria" },
+        "completionDate": { "type": "string", "format": "date", "description": "Date of completion" },
+        "createdBy": { "type": "string", "description": "UID of the user who created the course" }
+      },
+      "required": ["name", "category", "month", "status", "createdBy"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "An employee of Autobacs.",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string", "description": "Employee ID code" },
+        "firstName": { "type": "string", "description": "First name" },
+        "lastName": { "type": "string", "description": "Last name" },
+        "branch": { "type": "string", "description": "Branch name" },
+        "position": { "type": "string", "description": "Job position" }
+      },
+      "required": ["employeeId", "firstName", "lastName", "branch", "position"]
+    }
+  },
+  "firestore": {
+    "/courses/{courseId}": {
+      "schema": "Course",
+      "description": "Collection of training courses."
+    },
+    "/employees/{employeeId}": {
+      "schema": "Employee",
+      "description": "Collection of employees."
+    }
+  }
+}
